@@ -1,13 +1,13 @@
 // -----------------------------------------------------------------------------
 // PWA
 // -----------------------------------------------------------------------------
-const cacheName = "app-" + "cc9147e724231ba324882b6ebf932a7b501e2405";
+const cacheName = "app-" + "7eb56d11258b1661b893887e21f83e6feafbe547";
 const resourcesToCache = ["https://raw.githubusercontent.com/maxence-charriere/go-app-docs/main/docs/web/icon.png","https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1013306768105236","/web/js/prism.js","/web/documents/what-is-go-app.md","/web/documents/updates.md","/web/documents/home.md","/web/documents/home-next.md","/web/css/prism.css","/web/css/docs.css","/web/app.wasm","/wasm_exec.js","/manifest.webmanifest","/app.js","/app.css","/"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     try {
-      console.log("installing app worker " + "cc9147e724231ba324882b6ebf932a7b501e2405");
+      console.log("installing app worker " + "7eb56d11258b1661b893887e21f83e6feafbe547");
       await installWorker();
       await self.skipWaiting();
     } catch (error) {
@@ -27,7 +27,7 @@ self.addEventListener("activate", (event) => {
     try {
       await deletePreviousCaches();
       await self.clients.claim();
-      console.log("app worker " + "cc9147e724231ba324882b6ebf932a7b501e2405" + " is activated");
+      console.log("app worker " + "7eb56d11258b1661b893887e21f83e6feafbe547" + " is activated");
     } catch (error) {
       console.error("error during activation:", error);
       throw error;
