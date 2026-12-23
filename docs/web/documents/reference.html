@@ -125,7 +125,19 @@ resources to run Go-based progressive web apps.
 			
 			
 				
+				<dd><a href="#Alert">func Alert(v string)</a></dd>
+			
+				
+				<dd><a href="#Alertf">func Alertf(format string, v ...any)</a></dd>
+			
+				
 				<dd><a href="#AppendClass">func AppendClass(class string, v ...string) string</a></dd>
+			
+				
+				<dd><a href="#Confirm">func Confirm(v string) bool</a></dd>
+			
+				
+				<dd><a href="#Confirmf">func Confirmf(format string, v ...any) bool</a></dd>
 			
 				
 				<dd><a href="#CopyBytesToGo">func CopyBytesToGo(dst []byte, src Value) int</a></dd>
@@ -1559,6 +1571,8 @@ resources to run Go-based progressive web apps.
 			
 				<a href="/src/github.com/maxence-charriere/go-app/v11/pkg/app/crypto.go">crypto.go</a>
 			
+				<a href="/src/github.com/maxence-charriere/go-app/v11/pkg/app/dialog.go">dialog.go</a>
+			
 				<a href="/src/github.com/maxence-charriere/go-app/v11/pkg/app/engine.go">engine.go</a>
 			
 				<a href="/src/github.com/maxence-charriere/go-app/v11/pkg/app/event.go">event.go</a>
@@ -1657,6 +1671,35 @@ resources to run Go-based progressive web apps.
 		
 			
 			
+			<h2 id="Alert">func <a href="/src/github.com/maxence-charriere/go-app/v11/pkg/app/dialog.go?s=578:598#L10">Alert</a>
+				<a class="permalink" href="#Alert">&#xb6;</a>
+				
+				
+			</h2>
+			<pre>func Alert(v <a href="/pkg/builtin/#string">string</a>)</pre>
+			<p>Alert displays a browser alert dialog with message v.
+
+			
+			
+
+		
+			
+			
+			<h2 id="Alertf">func <a href="/src/github.com/maxence-charriere/go-app/v11/pkg/app/dialog.go?s=746:782#L16">Alertf</a>
+				<a class="permalink" href="#Alertf">&#xb6;</a>
+				
+				
+			</h2>
+			<pre>func Alertf(format <a href="/pkg/builtin/#string">string</a>, v ...<a href="/pkg/builtin/#any">any</a>)</pre>
+			<p>Alertf formats according to a format specifier and displays the resulting
+message in a browser alert dialog.
+
+			
+			
+
+		
+			
+			
 			<h2 id="AppendClass">func <a href="/src/github.com/maxence-charriere/go-app/v11/pkg/app/strings.go?s=1645:1695#L93">AppendClass</a>
 				<a class="permalink" href="#AppendClass">&#xb6;</a>
 				
@@ -1664,6 +1707,37 @@ resources to run Go-based progressive web apps.
 			</h2>
 			<pre>func AppendClass(class <a href="/pkg/builtin/#string">string</a>, v ...<a href="/pkg/builtin/#string">string</a>) <a href="/pkg/builtin/#string">string</a></pre>
 			<p>AppendClass adds values to the given class string.
+
+			
+			
+
+		
+			
+			
+			<h2 id="Confirm">func <a href="/src/github.com/maxence-charriere/go-app/v11/pkg/app/dialog.go?s=154:181#L1">Confirm</a>
+				<a class="permalink" href="#Confirm">&#xb6;</a>
+				
+				
+			</h2>
+			<pre>func Confirm(v <a href="/pkg/builtin/#string">string</a>) <a href="/pkg/builtin/#bool">bool</a></pre>
+			<p>Confirm displays a browser confirmation dialog with message v.
+It returns true if the user confirms and false otherwise.
+
+			
+			
+
+		
+			
+			
+			<h2 id="Confirmf">func <a href="/src/github.com/maxence-charriere/go-app/v11/pkg/app/dialog.go?s=429:472#L5">Confirmf</a>
+				<a class="permalink" href="#Confirmf">&#xb6;</a>
+				
+				
+			</h2>
+			<pre>func Confirmf(format <a href="/pkg/builtin/#string">string</a>, v ...<a href="/pkg/builtin/#any">any</a>) <a href="/pkg/builtin/#bool">bool</a></pre>
+			<p>Confirmf formats according to a format specifier and displays the resulting
+message in a browser confirmation dialog.
+It returns true if the user confirms and false otherwise.
 
 			
 			
