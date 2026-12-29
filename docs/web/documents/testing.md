@@ -2,140 +2,113 @@
 
 ## Intro
 
-Testing is an essential step to achieve app reliability. Since go-app is working on 2 different environments (web browser and server), it provides 2 testing [dispatchers](/reference#Dispatcher) to emulate [components lifecycle](/components#lifecycle-events) behaviors.
+Use an [app.Handler](/reference#Handler) with an in-memory HTTP request to test server-side prerendering. Use [app.NewTestEngine](/reference#NewTestEngine) to test component initialization and asynchronous updates.
+
+Put the examples in a `_test.go` file. Use `testing` and `github.com/maxence-charriere/go-app/v11/pkg/app` in the import block. For the prerendering example, add `net/http`, `net/http/httptest`, and `strings`.
 
 ## Component server prerendering
 
-[Prerendering](/components#prerender) is a component lifecycle step where a component can be initialized on the server-side before being converted into HTML. The server-side environment can be emulated with a dispatcher created with the [NewServerTester()](/reference#NewServerTester) function.
-
-Here is an example that tests if a component has the expected values after the PreRenderer interface call:
+[Prerendering](/components#prerender) calls `OnPreRender` on the server before rendering the component to HTML. Pass an in-memory request to an [app.Handler](/reference#Handler) and check the response.
 
 ```go
-type aTitle struct {
+type prerenderedTitle struct {
 	app.Compo
 
 	title string
 }
 
-func (t *aTitle) OnPreRender(ctx app.Context) {
-	t.title = "Testing Prerendering"
+func (c *prerenderedTitle) OnPreRender(ctx app.Context) {
+	c.title = "Testing Prerendering"
 }
 
-func (t *aTitle) Render() app.UI {
-	return app.H1().
-		Class("title").
-		Text(t.title)
+func (c *prerenderedTitle) Render() app.UI {
+	return app.H1().Text(c.title)
 }
 
 func TestComponentPreRendering(t *testing.T) {
-	compo := &aTitle{}
+	const path = "/testing/prerender"
+	app.Route(path, func() app.Composer { return &prerenderedTitle{} })
 
-	// Creating the server emulator:
-	disp := app.NewServerTester(compo)
-	defer disp.Close() // Releases alocated resources.
+	request := httptest.NewRequest(http.MethodGet, path, nil)
+	response := httptest.NewRecorder()
+	handler := &app.Handler{}
+	handler.ServeHTTP(response, request)
 
-	if compo.title == "Testing Prerendering" {
-		t.Fatal("bad component title:", compo.title)
+	if response.Code != http.StatusOK {
+		t.Fatalf("unexpected HTTP status: %d", response.Code)
 	}
-
-	// Call OnPreRender() from PreRenderer interface:
-	disp.PreRender()
-
-	// Executes all the queued UI instructions.
-	disp.Consume()
-
-	if compo.title != "Testing Prerendering" {
-		t.Fatal("bad component title:", compo.title)
+	if !strings.Contains(response.Body.String(), "<h1>Testing Prerendering</h1>") {
+		t.Fatal("response is missing the prerendered title")
 	}
 }
 ```
 
 ## Component client lifecycle
 
-Like on the [server-side](#testing-component-server-prerendering), testing a component on the client-side is done by emulating the corresponding environment. On the client-side, it is done with the [NewClientTester()](/reference#NewClientTester) function.
-
-Here is an example that tests if a component has the expected values after mounting and navigation:
+Use a [test engine](/reference#TestEngine) in a native Go test to exercise shared lifecycle hooks such as `OnInit`. To exercise a browser-only hook such as `OnMount`, run a browser-based WebAssembly test.
 
 ```go
-type aTitle struct {
+type initializedTitle struct {
 	app.Compo
 
 	title string
 }
 
-func (t *aTitle) OnMount(ctx app.Context) {
-	t.title = "Testing Mounting"
+func (c *initializedTitle) OnInit() {
+	c.title = "Testing Initialization"
 }
 
-func (t *aTitle) OnNav(ctx app.Context) {
-	t.title = "Testing Nav"
+func (c *initializedTitle) Render() app.UI {
+	return app.H1().Text(c.title)
 }
 
-func (t *aTitle) Render() app.UI {
-	return app.H1().
-		Class("title").
-		Text(t.title)
-}
+func TestComponentLifecycle(t *testing.T) {
+	compo := &initializedTitle{}
+	engine := app.NewTestEngine()
+	if err := engine.Load(compo); err != nil {
+		t.Fatal(err)
+	}
+	engine.ConsumeAll()
 
-func TestComponentLifcycle(t *testing.T) {
-	compo := &aTitle{}
-
-	disp := app.NewClientTester(compo)
-	defer disp.Close()
-
-	disp.Nav(&url.URL{})
-	disp.Consume()
-	if compo.title != "Testing Nav" {
+	if compo.title != "Testing Initialization" {
 		t.Fatal("bad component title:", compo.title)
 	}
-
 }
 ```
 
-See [ClientDispatcher](/reference#ClientDispatcher) for other lifecycle and component extension events.
-
 ## Asynchronous operations
 
-Asynchronous operations are started with the context's [Async()](/concurrency#async) method. Once started, they can be awaited during testing with the dispatcher [Wait()](/reference#Dispatcher) method.
-
-Here is an example that launches a goroutine and modifies a component field:
+Start background work with `ctx.Async` and use `ctx.Dispatch` to apply the result on the engine's queue. Call `ConsumeAll` to wait for the background work and process the queued update. This native test starts the work from `OnPreRender` and observes the resulting state change.
 
 ```go
-type aTitle struct {
+type asyncTitle struct {
 	app.Compo
 
 	title string
 }
 
-func (t *aTitle) Render() app.UI {
-	return app.H1().
-		Class("title").
-		Text(t.title)
+func (c *asyncTitle) Render() app.UI {
+	return app.H1().Text(c.title)
 }
 
-func (t *aTitle) setAsyncTitle(ctx app.Context) {
+func (c *asyncTitle) OnPreRender(ctx app.Context) {
+	ctx.ObserveState("test-title", &c.title)
 	ctx.Async(func() {
-		time.Sleep(time.Millisecond * 100)
-		t.Defer(func(ctx app.Context) {
-			t.title = "Testing Async"
+		title := "Testing Async"
+		ctx.Dispatch(func(ctx app.Context) {
+			ctx.SetState("test-title", title)
 		})
 	})
 }
 
 func TestComponentAsync(t *testing.T) {
-	compo := &aTitle{}
-
-	disp := app.NewClientTester(compo)
-	defer disp.Close()
-
-	compo.setAsyncTitle(disp.Context()) // Async operation queued.
-	disp.Consume()                      // Async operation launched but not completed.
-	if compo.title == "Testing Async" {
-		t.Fatal("bad component title:", compo.title)
+	compo := &asyncTitle{}
+	engine := app.NewTestEngine()
+	if err := engine.Load(compo); err != nil {
+		t.Fatal(err)
 	}
+	engine.ConsumeAll()
 
-	disp.Wait()    // Wait for the async operations do complete.
-	disp.Consume() // Apply changes.
 	if compo.title != "Testing Async" {
 		t.Fatal("bad component title:", compo.title)
 	}
@@ -144,66 +117,21 @@ func TestComponentAsync(t *testing.T) {
 
 ## UI elements
 
-UI elements can be tested with the help of the [TestMatch()](/reference#TestMatch) function and the [TestUIDescriptor](/reference#TestUIDescriptor) struct, by allowing a comparison between matching UI elements.
+Use [app.Match](/reference#Match) to compare an expected element with a node in a UI tree. Optional indices select the child to compare at each level.
 
 ```go
-func TestMatch(tree UI, d TestUIDescriptor) error
-```
-
-```go
-type TestUIDescriptor struct {
-    // The location of the node. It is used by the TestMatch to find the
-    // element to test.
-    //
-    // If empty, the expected UI element is compared with the root of the tree.
-    //
-    // Otherwise, each integer represents the index of the element to traverse,
-    // from the root's children to the element to compare
-    Path []int
-
-    // The element to compare with the element targeted by Path. Compare
-    // behavior varies depending on the element kind.
-    //
-    // Simple text elements only have their text value compared.
-    //
-    // HTML elements have their attribute compared and check if their event
-    // handlers are set.
-    //
-    // Components have their exported field values compared.
-    Expected UI
-}
-```
-
-Here is an example that tests the `h1` content of the Hello component:
-
-```go
-type aTitle struct {
-	app.Compo
-
-	title string
-}
-
-func (t *aTitle) OnMount(ctx app.Context) {
-	t.title = "Testing Mounting"
-}
-
-func (t *aTitle) Render() app.UI {
-	return app.H1().
-		Class("title").
-		Text(t.title)
-}
-
 func TestUIElement(t *testing.T) {
-	compo := &aTitle{}
-	disp := app.NewClientTester(compo)
-	defer disp.Close()
+	tree := app.Div().Body(
+		app.H1().Class("title").Text("Hello"),
+	)
 
-	app.TestMatch(compo, app.TestUIDescriptor{
-		Path:     app.TestPath(0), // Component root.
-		Expected: app.H2().Text("Testing Mounting"),
-	})
+	if err := app.Match(app.H1().Class("title"), tree, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Match(app.Text("Hello"), tree, 0, 0); err != nil {
+		t.Fatal(err)
+	}
 }
-
 ```
 
 ## Next
